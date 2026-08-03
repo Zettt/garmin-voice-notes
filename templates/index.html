@@ -109,35 +109,40 @@
         .dropzone {
             border: 2px dashed rgba(255, 255, 255, 0.2);
             border-radius: 0.75rem;
-            padding: 1.5rem;
+            padding: 1.75rem 1.5rem;
             text-align: center;
             cursor: pointer;
             transition: all 0.2s ease;
             background: rgba(15, 23, 42, 0.4);
+            user-select: none;
         }
 
         .dropzone:hover, .dropzone.dragover {
             border-color: var(--accent-color);
-            background: rgba(99, 102, 241, 0.1);
+            background: rgba(99, 102, 241, 0.15);
+            transform: scale(1.01);
         }
 
         .dropzone svg {
-            width: 36px;
-            height: 36px;
+            width: 40px;
+            height: 40px;
             color: var(--accent-color);
             margin-bottom: 0.5rem;
+            pointer-events: none;
         }
 
         .dropzone p {
-            font-size: 0.9rem;
-            color: var(--text-muted);
+            font-size: 0.95rem;
+            color: var(--text-main);
+            pointer-events: none;
         }
 
         .dropzone span {
-            font-size: 0.75rem;
-            color: #64748b;
+            font-size: 0.8rem;
+            color: var(--text-muted);
             display: block;
-            margin-top: 0.25rem;
+            margin-top: 0.35rem;
+            pointer-events: none;
         }
 
         input[type="file"] {
@@ -150,6 +155,7 @@
             color: #38bdf8;
             margin-top: 0.5rem;
             word-break: break-all;
+            pointer-events: none;
         }
 
         .offset-bar {
@@ -275,7 +281,7 @@
                     <div class="dropzone" id="fitDropzone" onclick="document.getElementById('fitInput').click()">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                         <p><strong>Garmin .FIT File</strong></p>
-                        <span>Drag & drop activity file</span>
+                        <span>Drag & drop activity file here or click to browse</span>
                         <div class="file-status" id="fitStatus">No file selected</div>
                         <input type="file" id="fitInput" accept=".fit">
                     </div>
@@ -283,7 +289,7 @@
                     <div class="dropzone" id="wavDropzone" onclick="document.getElementById('wavInput').click()">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
                         <p><strong>Voice Notes (.WAV)</strong></p>
-                        <span>Drag & drop multiple audio notes</span>
+                        <span>Drag & drop audio files here or click to browse</span>
                         <div class="file-status" id="wavStatus">0 files selected</div>
                         <input type="file" id="wavInput" accept=".wav" multiple>
                     </div>
@@ -322,6 +328,8 @@
     <script>
         const fitInput = document.getElementById('fitInput');
         const wavInput = document.getElementById('wavInput');
+        const fitDropzone = document.getElementById('fitDropzone');
+        const wavDropzone = document.getElementById('wavDropzone');
         const fitStatus = document.getElementById('fitStatus');
         const wavStatus = document.getElementById('wavStatus');
         const notesCard = document.getElementById('notesCard');
@@ -330,20 +338,87 @@
         const spinner = document.getElementById('spinner');
         const btnText = document.getElementById('btnText');
 
+        let selectedFitFile = null;
         let selectedWavFiles = [];
 
-        fitInput.addEventListener('change', () => {
-            if (fitInput.files.length > 0) {
-                fitStatus.textContent = fitInput.files[0].name;
+        // File Input Change Handlers
+        fitInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                setFitFile(e.target.files[0]);
             }
-            updateSubmitState();
         });
 
         wavInput.addEventListener('change', (e) => {
-            selectedWavFiles = Array.from(e.target.files);
+            if (e.target.files.length > 0) {
+                addWavFiles(Array.from(e.target.files));
+            }
+        });
+
+        function setFitFile(file) {
+            if (file && file.name.toLowerCase().endsWith('.fit')) {
+                selectedFitFile = file;
+                fitStatus.textContent = file.name;
+                updateSubmitState();
+            }
+        }
+
+        function addWavFiles(files) {
+            const validWavs = files.filter(f => f.name.toLowerCase().endsWith('.wav'));
+            if (validWavs.length === 0) return;
+
+            // Merge and deduplicate by filename
+            const existingNames = new Set(selectedWavFiles.map(f => f.name));
+            validWavs.forEach(f => {
+                if (!existingNames.has(f.name)) {
+                    selectedWavFiles.push(f);
+                }
+            });
+
+            // Sort natural order by filename
+            selectedWavFiles.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
+
             wavStatus.textContent = `${selectedWavFiles.length} file(s) selected`;
             renderNotesTable();
             updateSubmitState();
+        }
+
+        // Drag & Drop Handlers
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            document.body.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        [fitDropzone, wavDropzone].forEach(dropzone => {
+            ['dragenter', 'dragover'].forEach(eventName => {
+                dropzone.addEventListener(eventName, () => dropzone.classList.add('dragover'), false);
+            });
+            ['dragleave', 'drop'].forEach(eventName => {
+                dropzone.addEventListener(eventName, () => dropzone.classList.remove('dragover'), false);
+            });
+        });
+
+        // Drop Event for FIT Dropzone
+        fitDropzone.addEventListener('drop', (e) => {
+            const files = Array.from(e.dataTransfer.files);
+            const fitFile = files.find(f => f.name.toLowerCase().endsWith('.fit'));
+            const wavFiles = files.filter(f => f.name.toLowerCase().endsWith('.wav'));
+
+            if (fitFile) setFitFile(fitFile);
+            if (wavFiles.length > 0) addWavFiles(wavFiles);
+        });
+
+        // Drop Event for WAV Dropzone
+        wavDropzone.addEventListener('drop', (e) => {
+            const files = Array.from(e.dataTransfer.files);
+            const fitFile = files.find(f => f.name.toLowerCase().endsWith('.fit'));
+            const wavFiles = files.filter(f => f.name.toLowerCase().endsWith('.wav'));
+
+            if (fitFile) setFitFile(fitFile);
+            if (wavFiles.length > 0) addWavFiles(wavFiles);
         });
 
         function formatDateTimeLocal(date) {
@@ -399,8 +474,8 @@
             btnText.textContent = 'Transcribing & Generating CSV...';
 
             const formData = new FormData();
-            if (fitInput.files.length > 0) {
-                formData.append('fit_file', fitInput.files[0]);
+            if (selectedFitFile) {
+                formData.append('fit_file', selectedFitFile);
             }
 
             selectedWavFiles.forEach(file => {
