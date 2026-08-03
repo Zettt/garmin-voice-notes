@@ -1,12 +1,18 @@
+import argparse
+import csv
 import glob
+import logging
 import os
 import re
 import subprocess
+import sys
 import wave
 from datetime import UTC, datetime, timedelta
 
 from fit_tool.fit_file import FitFile
 from fit_tool.profile.messages.record_message import RecordMessage
+
+logging.disable(logging.CRITICAL)
 
 
 def parse_fit_file(fit_path):
@@ -94,3 +100,87 @@ def match_wav_to_fit(wav_notes, fit_data):
         else:
             unmatched.append(note)
     return matched, unmatched
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Generate voice note log with GPS and transcriptions."
+    )
+    parser.add_argument("fit_file", nargs="?", help="Path to the .fit activity file")
+    parser.add_argument(
+        "--dir",
+        default=".",
+        help="Directory containing .wav files (default: current directory)",
+    )
+    parser.add_argument(
+        "--no-transcribe", action="store_true", help="Skip audio transcription"
+    )
+    args = parser.parse_args()
+
+    fit_files = []
+    if args.fit_file:
+        fit_files = [args.fit_file]
+    else:
+        fit_files = [
+            f
+            for f in glob.glob(os.path.join(args.dir, "*.fit"))
+            if os.path.basename(f).lower() != "lctns.fit"
+        ]
+
+    if not fit_files:
+        print("Error: No FIT activity file provided or found in directory.")
+        return
+
+    fit_data = {}
+    for fit_path in fit_files:
+        records = parse_fit_file(fit_path)
+        if records:
+            fit_name = os.path.basename(fit_path)
+            fit_data[fit_name] = (records, records[0][0], records[-1][0])
+
+    if not fit_data:
+        print("Error: No GPS records found in any FIT file.")
+        return
+
+    wav_notes = scan_wav_files(args.dir)
+    if not wav_notes:
+        print("No .wav files found in directory.")
+        return
+
+    print(f"FIT files loaded: {', '.join(fit_data.keys())}\n", file=sys.stderr)
+
+    matched, unmatched = match_wav_to_fit(wav_notes, fit_data)
+
+    writer = csv.writer(sys.stdout)
+    writer.writerow(["fit_file", "note_nr", "timestamp", "latitude", "longitude", "transcription"])
+
+    for note, fit_name in matched:
+        nr = note["nr"]
+        mtime = note["mtime"]
+        time_str = mtime.strftime("%Y-%m-%d %H:%M:%S")
+        records = fit_data[fit_name][0]
+        closest = min(records, key=lambda r: abs((r[0] - mtime).total_seconds()))
+        lat, lon = closest[1], closest[2]
+
+        if args.no_transcribe:
+            transcription = ""
+        else:
+            transcription = transcribe_file(note["path"])
+
+        writer.writerow([fit_name, nr, time_str, f"{lat:.6f}", f"{lon:.6f}", transcription])
+
+    for note in unmatched:
+        nr = note["nr"]
+        mtime = note["mtime"]
+        time_str = mtime.strftime("%Y-%m-%d %H:%M:%S")
+
+        if args.no_transcribe:
+            transcription = ""
+        else:
+            transcription = transcribe_file(note["path"])
+
+        writer.writerow(["UNKNOWN", nr, time_str, "", "", transcription])
+
+
+if __name__ == "__main__":
+    main()
