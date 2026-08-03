@@ -253,6 +253,23 @@
             border-color: var(--border-active);
         }
 
+        .btn-remove {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 1.15rem;
+            line-height: 1;
+            cursor: pointer;
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.25rem;
+            transition: color 0.15s ease, background 0.15s ease;
+        }
+
+        .btn-remove:hover {
+            color: #ef4444;
+            background: rgba(239, 68, 68, 0.15);
+        }
+
         table {
             width: 100%;
             border-collapse: collapse;
@@ -544,6 +561,7 @@
                         <tr>
                             <th>Filename</th>
                             <th>Recording Date & Time (UTC)</th>
+                            <th style="text-align: right;">Remove</th>
                         </tr>
                     </thead>
                     <tbody id="notesTableBody"></tbody>
@@ -690,6 +708,23 @@
             updateSubmitState();
         }
 
+        function removeWavFile(index) {
+            if (index >= 0 && index < selectedWavFiles.length) {
+                const removed = selectedWavFiles.splice(index, 1)[0];
+                if (removed && transcriptionCache[removed.name]) {
+                    delete transcriptionCache[removed.name];
+                }
+                if (selectedWavFiles.length === 0) {
+                    wavStatus.textContent = '0 files selected';
+                    notesCard.style.display = 'none';
+                } else {
+                    wavStatus.textContent = `${selectedWavFiles.length} file(s) selected`;
+                    renderNotesTable();
+                }
+                updateSubmitState();
+            }
+        }
+
         // Drag & Drop Handlers
         ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
             document.body.addEventListener(eventName, preventDefaults, false);
@@ -757,6 +792,9 @@
                     <td><strong>${file.name}</strong></td>
                     <td>
                         <input type="datetime-local" step="1" id="time_${index}" value="${isoStr}" data-filename="${file.name}">
+                    </td>
+                    <td style="text-align: right;">
+                        <button type="button" class="btn-remove" onclick="removeWavFile(${index})" title="Remove ${file.name}">&times;</button>
                     </td>
                 `;
                 notesTableBody.appendChild(tr);
