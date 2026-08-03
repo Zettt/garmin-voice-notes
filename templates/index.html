@@ -3,34 +3,28 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Garmin Voice Notes — Neo Kinpaku Engine</title>
+    <title>Garmin Voice Notes</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
     <style>
         :root {
-            /* Neo Kinpaku System Color Tokens */
-            --bg-lacquer: #0c0b0a;
-            --bg-lacquer-deep: #070606;
-            --bg-panel: #161412;
-            --bg-panel-raised: #1d1b18;
-
-            /* Brand Anchors */
-            --gold-primary: #f3c64a;
-            --gold-rich: #d9a426;
-            --gold-pale: rgba(243, 198, 74, 0.12);
-            --gold-rule: rgba(243, 198, 74, 0.2);
-            --gold-glow: rgba(243, 198, 74, 0.35);
-
-            --patina-primary: #5eead4;
-            --patina-pale: rgba(94, 234, 212, 0.12);
-            --patina-rule: rgba(94, 234, 212, 0.25);
-
-            --dark-ink: #121110;
-            --text-champagne: #f8fafc;
-            --text-warm: #e2e8f0;
+            /* Swiss Minimalist Palette */
+            --bg-body: #0d0e11;
+            --bg-card: #16181d;
+            --bg-inset: #101215;
+            --border-subtle: rgba(255, 255, 255, 0.08);
+            --border-active: rgba(255, 255, 255, 0.25);
+            
+            --text-primary: #f8fafc;
+            --text-secondary: #cbd5e1;
             --text-muted: #94a3b8;
             --text-faint: #64748b;
+
+            --accent-blue: #38bdf8;
+            --accent-green: #34d399;
+            --button-bg: #ffffff;
+            --button-text: #0f172a;
         }
 
         * {
@@ -40,97 +34,66 @@
         }
 
         body {
-            background-color: var(--bg-lacquer);
-            background-image: 
-                radial-gradient(circle at 50% 0%, rgba(243, 198, 74, 0.08) 0%, transparent 60%),
-                radial-gradient(circle at 100% 100%, rgba(94, 234, 212, 0.05) 0%, transparent 50%);
-            color: var(--text-warm);
+            background-color: var(--bg-body);
+            color: var(--text-primary);
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
             min-height: 100vh;
             display: flex;
             flex-direction: column;
             align-items: center;
             padding: 3rem 1.5rem;
+            -webkit-font-smoothing: antialiased;
         }
 
         .container {
-            max-width: 920px;
+            max-width: 860px;
             width: 100%;
         }
 
-        /* Header Architecture */
+        /* Swiss Minimalist Header */
         header {
-            text-align: center;
-            margin-bottom: 3rem;
-            position: relative;
-        }
-
-        .header-tag {
-            font-family: 'Cinzel', serif;
-            font-size: 0.75rem;
-            font-weight: 600;
-            letter-spacing: 0.25em;
-            text-transform: uppercase;
-            color: var(--gold-primary);
-            margin-bottom: 0.75rem;
-            opacity: 0.9;
+            text-align: left;
+            margin-bottom: 2.5rem;
+            border-bottom: 1px solid var(--border-subtle);
+            padding-bottom: 1.5rem;
         }
 
         header h1 {
-            font-family: 'Cinzel', serif;
-            font-size: 2.75rem;
+            font-size: 2rem;
             font-weight: 700;
-            letter-spacing: -0.02em;
-            background: linear-gradient(135deg, #fff 0%, #f3c64a 50%, #d9a426 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            margin-bottom: 0.75rem;
+            letter-spacing: -0.03em;
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
         }
 
         header p {
             color: var(--text-muted);
-            font-size: 1rem;
+            font-size: 0.95rem;
             font-weight: 400;
-            max-width: 580px;
-            margin: 0 auto;
-            line-height: 1.6;
+            line-height: 1.5;
         }
 
         .privacy-badge {
             display: inline-flex;
             align-items: center;
             gap: 0.5rem;
-            background: var(--patina-pale);
-            border: 1px solid var(--patina-rule);
-            color: var(--patina-primary);
-            padding: 0.4rem 1rem;
-            border-radius: 9999px;
+            background: rgba(52, 211, 153, 0.1);
+            border: 1px solid rgba(52, 211, 153, 0.2);
+            color: var(--accent-green);
+            padding: 0.35rem 0.75rem;
+            border-radius: 0.375rem;
             font-size: 0.8rem;
             font-weight: 500;
-            letter-spacing: 0.03em;
-            margin-top: 1.25rem;
+            margin-top: 1rem;
         }
 
-        /* Impeccable Card Surface */
+        /* Card Surface */
         .card {
-            background: var(--bg-panel);
-            border: 1px solid var(--gold-rule);
-            border-radius: 1rem;
-            padding: 2rem;
-            margin-bottom: 1.75rem;
-            box-shadow: 0 30px 60px -12px rgba(0, 0, 0, 0.65), 0 0 1px 1px rgba(243, 198, 74, 0.05);
-            position: relative;
-            overflow: hidden;
-        }
-
-        .card::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 1px;
-            background: linear-gradient(90deg, transparent, rgba(243, 198, 74, 0.4), transparent);
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 0.75rem;
+            padding: 1.75rem;
+            margin-bottom: 1.5rem;
         }
 
         .card-header-bar {
@@ -141,84 +104,65 @@
         }
 
         .card-title {
-            font-family: 'Cinzel', serif;
-            font-size: 1.15rem;
+            font-size: 1rem;
             font-weight: 600;
-            color: var(--text-champagne);
+            color: var(--text-primary);
             display: flex;
             align-items: center;
-            gap: 0.6rem;
-            letter-spacing: 0.02em;
+            gap: 0.5rem;
+            letter-spacing: -0.01em;
         }
 
         .card-title svg {
-            color: var(--gold-primary);
+            color: var(--text-muted);
         }
 
-        /* Dropzone Grid System */
+        /* Dropzone Grid */
         .dropzone-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 1.25rem;
+            gap: 1rem;
         }
 
-        @media (max-width: 680px) {
+        @media (max-width: 640px) {
             .dropzone-grid {
                 grid-template-columns: 1fr;
             }
         }
 
         .dropzone {
-            border: 1px dashed var(--gold-rule);
-            border-radius: 0.85rem;
-            padding: 2.25rem 1.5rem;
+            border: 1px dashed var(--border-subtle);
+            border-radius: 0.5rem;
+            padding: 2rem 1.25rem;
             text-align: center;
             cursor: pointer;
-            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-            background: var(--bg-lacquer-deep);
+            transition: border-color 0.2s ease, background-color 0.2s ease;
+            background: var(--bg-inset);
             user-select: none;
-            position: relative;
         }
 
         .dropzone:hover, .dropzone.dragover {
-            border-color: var(--gold-primary);
-            background: var(--gold-pale);
-            box-shadow: 0 0 20px rgba(243, 198, 74, 0.15);
-            transform: translateY(-2px);
-        }
-
-        .dropzone.patina-target:hover, .dropzone.patina-target.dragover {
-            border-color: var(--patina-primary);
-            background: var(--patina-pale);
-            box-shadow: 0 0 20px rgba(94, 234, 212, 0.15);
+            border-color: var(--border-active);
+            background: rgba(255, 255, 255, 0.03);
         }
 
         .dropzone svg {
-            width: 42px;
-            height: 42px;
-            color: var(--gold-primary);
+            width: 32px;
+            height: 32px;
+            color: var(--text-muted);
             margin-bottom: 0.75rem;
             pointer-events: none;
-            transition: transform 0.2s ease;
-        }
-
-        .dropzone.patina-target svg {
-            color: var(--patina-primary);
-        }
-
-        .dropzone:hover svg {
-            transform: scale(1.08);
         }
 
         .dropzone p {
-            font-size: 0.95rem;
-            color: var(--text-champagne);
+            font-size: 0.9rem;
+            color: var(--text-primary);
             font-weight: 500;
             pointer-events: none;
         }
 
         .dropzone span {
-            font-size: 0.8rem;
+            font-size: 0.75rem;
             color: var(--text-muted);
             display: block;
             margin-top: 0.35rem;
@@ -230,16 +174,12 @@
         }
 
         .file-status {
-            font-size: 0.85rem;
+            font-size: 0.825rem;
             font-weight: 500;
-            color: var(--gold-primary);
-            margin-top: 0.6rem;
+            color: var(--accent-blue);
+            margin-top: 0.5rem;
             word-break: break-all;
             pointer-events: none;
-        }
-
-        .dropzone.patina-target .file-status {
-            color: var(--patina-primary);
         }
 
         /* Offset Toolbar & Table */
@@ -248,38 +188,38 @@
             align-items: center;
             gap: 0.75rem;
             margin-bottom: 1.25rem;
-            background: var(--bg-lacquer-deep);
-            border: 1px solid rgba(255, 255, 255, 0.06);
-            padding: 0.75rem 1.25rem;
-            border-radius: 0.6rem;
+            background: var(--bg-inset);
+            border: 1px solid var(--border-subtle);
+            padding: 0.6rem 1rem;
+            border-radius: 0.375rem;
             flex-wrap: wrap;
         }
 
         .offset-bar label {
-            font-size: 0.85rem;
+            font-size: 0.825rem;
             color: var(--text-muted);
             font-weight: 500;
         }
 
         .btn-sm {
-            background: var(--bg-panel-raised);
-            border: 1px solid var(--gold-rule);
-            color: var(--text-warm);
-            padding: 0.4rem 0.85rem;
-            border-radius: 0.4rem;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+            padding: 0.35rem 0.75rem;
+            border-radius: 0.375rem;
             font-size: 0.8rem;
             font-weight: 500;
             cursor: pointer;
-            transition: all 0.2s ease;
+            transition: all 0.15s ease;
             display: inline-flex;
             align-items: center;
             gap: 0.35rem;
         }
 
         .btn-sm:hover {
-            border-color: var(--gold-primary);
-            color: var(--gold-primary);
-            background: var(--gold-pale);
+            background: rgba(255, 255, 255, 0.12);
+            color: var(--text-primary);
+            border-color: var(--border-active);
         }
 
         table {
@@ -290,105 +230,97 @@
 
         th {
             text-align: left;
-            padding: 0.85rem 1rem;
+            padding: 0.75rem 0.85rem;
             color: var(--text-muted);
-            border-bottom: 1px solid var(--gold-rule);
+            border-bottom: 1px solid var(--border-subtle);
             font-weight: 500;
-            text-transform: uppercase;
             font-size: 0.75rem;
-            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
         }
 
         td {
-            padding: 0.85rem 1rem;
+            padding: 0.75rem 0.85rem;
             border-bottom: 1px solid rgba(255, 255, 255, 0.04);
         }
 
         input[type="datetime-local"] {
-            background: var(--bg-lacquer-deep);
-            border: 1px solid var(--gold-rule);
-            color: var(--gold-primary);
-            padding: 0.4rem 0.6rem;
-            border-radius: 0.4rem;
+            background: var(--bg-inset);
+            border: 1px solid var(--border-subtle);
+            color: var(--accent-blue);
+            padding: 0.35rem 0.5rem;
+            border-radius: 0.375rem;
             font-family: 'JetBrains Mono', monospace;
-            font-size: 0.85rem;
-            transition: border-color 0.2s ease;
+            font-size: 0.825rem;
+            transition: border-color 0.15s ease;
         }
 
         input[type="datetime-local"]:focus {
             outline: none;
-            border-color: var(--gold-primary);
-            box-shadow: 0 0 0 2px var(--gold-pale);
+            border-color: var(--accent-blue);
         }
 
-        /* Mono Textarea Output */
+        /* Monospace Textarea Output */
         .csv-textarea {
             width: 100%;
-            background: var(--bg-lacquer-deep);
-            border: 1px solid var(--gold-rule);
-            border-radius: 0.6rem;
-            color: var(--patina-primary);
+            background: var(--bg-inset);
+            border: 1px solid var(--border-subtle);
+            border-radius: 0.5rem;
+            color: var(--accent-blue);
             font-family: 'JetBrains Mono', monospace;
-            font-size: 0.85rem;
-            padding: 1.25rem;
+            font-size: 0.825rem;
+            padding: 1rem;
             resize: vertical;
             white-space: pre;
             overflow-x: auto;
-            line-height: 1.6;
-            margin-bottom: 1.25rem;
-            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+            line-height: 1.5;
+            margin-bottom: 1rem;
+            transition: border-color 0.15s ease;
         }
 
         .csv-textarea:focus {
             outline: none;
-            border-color: var(--patina-primary);
-            box-shadow: 0 0 0 3px var(--patina-pale);
+            border-color: var(--accent-blue);
         }
 
-        /* Primary Kinpaku Action Button */
+        /* Buttons */
         .btn-submit {
             width: 100%;
-            background: linear-gradient(135deg, var(--gold-primary) 0%, var(--gold-rich) 100%);
-            color: var(--dark-ink);
+            background: var(--button-bg);
+            color: var(--button-text);
             border: none;
-            padding: 1.15rem;
-            border-radius: 0.85rem;
-            font-family: 'Cinzel', serif;
-            font-size: 1.05rem;
-            font-weight: 700;
-            letter-spacing: 0.05em;
+            padding: 0.9rem;
+            border-radius: 0.5rem;
+            font-size: 0.95rem;
+            font-weight: 600;
             cursor: pointer;
-            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-            box-shadow: 0 8px 24px -4px var(--gold-glow);
+            transition: opacity 0.15s ease, transform 0.15s ease;
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 0.6rem;
+            gap: 0.5rem;
         }
 
         .btn-submit:hover:not(:disabled) {
-            transform: translateY(-2px);
-            box-shadow: 0 12px 30px -4px rgba(243, 198, 74, 0.5);
-            background: linear-gradient(135deg, #fce085 0%, #e0aa2c 100%);
+            opacity: 0.92;
         }
 
         .btn-submit:disabled {
-            opacity: 0.4;
+            opacity: 0.35;
             cursor: not-allowed;
-            box-shadow: none;
         }
 
         .btn-download {
             width: 100%;
-            background: var(--bg-panel-raised);
-            border: 1px solid var(--patina-rule);
-            color: var(--patina-primary);
-            padding: 1rem;
-            border-radius: 0.75rem;
-            font-weight: 600;
-            font-size: 0.95rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-primary);
+            padding: 0.8rem;
+            border-radius: 0.5rem;
+            font-size: 0.9rem;
+            font-weight: 500;
             cursor: pointer;
-            transition: all 0.2s ease;
+            transition: background 0.15s ease, border-color 0.15s ease;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -396,15 +328,14 @@
         }
 
         .btn-download:hover {
-            background: var(--patina-pale);
-            border-color: var(--patina-primary);
-            box-shadow: 0 0 16px rgba(94, 234, 212, 0.2);
+            background: rgba(255, 255, 255, 0.1);
+            border-color: var(--border-active);
         }
 
         .spinner {
-            width: 20px;
-            height: 20px;
-            border: 2px solid var(--dark-ink);
+            width: 16px;
+            height: 16px;
+            border: 2px solid var(--button-text);
             border-top-color: transparent;
             border-radius: 50%;
             animation: spin 0.8s linear infinite;
@@ -419,9 +350,8 @@
 <body>
     <div class="container">
         <header>
-            <div class="header-tag">Garmin Intelligence</div>
-            <h1>Voice Notes Correlator</h1>
-            <p>Correlate activity GPS records with Modal Cloud GPU audio transcriptions</p>
+            <h1>Garmin Voice Notes</h1>
+            <p>Correlate activity GPS tracklogs with cloud audio transcriptions</p>
             <div class="privacy-badge">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                 100% In-Memory Processing • Zero Disk Retention
@@ -431,22 +361,22 @@
         <form id="uploadForm">
             <div class="card">
                 <div class="card-title">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                    Source Data Upload
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    Source Upload
                 </div>
                 <div class="dropzone-grid">
                     <div class="dropzone" id="fitDropzone" onclick="document.getElementById('fitInput').click()">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                         <p><strong>Garmin .FIT File</strong></p>
-                        <span>Drag & drop activity file here or click to browse</span>
+                        <span>Drag & drop activity file or click to browse</span>
                         <div class="file-status" id="fitStatus">No file selected</div>
                         <input type="file" id="fitInput" accept=".fit">
                     </div>
 
-                    <div class="dropzone patina-target" id="wavDropzone" onclick="document.getElementById('wavInput').click()">
+                    <div class="dropzone" id="wavDropzone" onclick="document.getElementById('wavInput').click()">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
                         <p><strong>Voice Notes (.WAV)</strong></p>
-                        <span>Drag & drop audio files here or click to browse</span>
+                        <span>Drag & drop audio files or click to browse</span>
                         <div class="file-status" id="wavStatus">0 files selected</div>
                         <input type="file" id="wavInput" accept=".wav" multiple>
                     </div>
@@ -455,7 +385,7 @@
 
             <div class="card" id="notesCard" style="display: none;">
                 <div class="card-title">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
                     Timestamp Editor & Alignment
                 </div>
                 <div class="offset-bar">
@@ -481,10 +411,10 @@
             </button>
         </form>
 
-        <div class="card" id="resultsCard" style="display: none; margin-top: 1.75rem;">
+        <div class="card" id="resultsCard" style="display: none; margin-top: 1.5rem;">
             <div class="card-header-bar">
                 <div class="card-title">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
                     Generated CSV Output
                 </div>
                 <button type="button" class="btn-sm" id="copyBtn" onclick="copyCsvToClipboard()">

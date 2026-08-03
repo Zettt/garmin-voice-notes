@@ -17,15 +17,18 @@ You do **not** need to manually build or configure Docker containers on Modal La
 ### Deploying the Cloud Function to Modal Labs
 
 1. **Authenticate Modal CLI** (one-time setup):
-   ```bash
-   uv run modal setup
-   ```
-   *(Or generate tokens at [https://modal.com/settings/tokens](https://modal.com/settings/tokens))*
+
+```bash
+uv run modal setup
+```
+
+*(Or generate tokens at [https://modal.com/settings/tokens](https://modal.com/settings/tokens))*
 
 2. **Deploy the Transcription Function**:
-   ```bash
-   uv run modal deploy modal_app.py
-   ```
+
+```bash
+uv run modal deploy modal_app.py
+```
 
 Modal will automatically provision an Nvidia GPU container (`T4` or `A10G`), install FFmpeg and `faster-whisper`, pre-download the `large-v3-turbo` model weights into the cloud image, and publish your cloud function under the app name `voice-notes-transcriber`.
 
