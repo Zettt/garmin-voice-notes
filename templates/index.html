@@ -6,7 +6,7 @@
     <title>Garmin Voice Notes & GPS Log Generator</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
     <style>
         :root {
             --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%);
@@ -85,10 +85,16 @@
             box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3);
         }
 
+        .card-header-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
         .card-title {
             font-size: 1.15rem;
             font-weight: 600;
-            margin-bottom: 1rem;
             display: flex;
             align-items: center;
             gap: 0.5rem;
@@ -183,6 +189,9 @@
             font-size: 0.8rem;
             cursor: pointer;
             transition: background 0.15s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
         }
 
         .btn-sm:hover {
@@ -217,6 +226,29 @@
             font-size: 0.85rem;
         }
 
+        .csv-textarea {
+            width: 100%;
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid var(--card-border);
+            border-radius: 0.5rem;
+            color: #38bdf8;
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            font-size: 0.85rem;
+            padding: 1rem;
+            resize: vertical;
+            white-space: pre;
+            overflow-x: auto;
+            line-height: 1.5;
+            margin-bottom: 1.25rem;
+            transition: border-color 0.2s ease;
+        }
+
+        .csv-textarea:focus {
+            outline: none;
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.25);
+        }
+
         .btn-submit {
             width: 100%;
             background: linear-gradient(135deg, var(--accent-color), #818cf8);
@@ -243,6 +275,28 @@
         .btn-submit:disabled {
             opacity: 0.5;
             cursor: not-allowed;
+        }
+
+        .btn-download {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: var(--text-main);
+            padding: 0.85rem;
+            border-radius: 0.75rem;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s ease, border-color 0.15s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .btn-download:hover {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: rgba(255, 255, 255, 0.25);
         }
 
         .spinner {
@@ -320,9 +374,27 @@
 
             <button type="submit" class="btn-submit" id="submitBtn" disabled>
                 <div class="spinner" id="spinner"></div>
-                <span id="btnText">Generate Voice Note Log (.CSV)</span>
+                <span id="btnText">Process Voice Notes</span>
             </button>
         </form>
+
+        <div class="card" id="resultsCard" style="display: none; margin-top: 1.5rem;">
+            <div class="card-header-bar">
+                <div class="card-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                    Generated CSV Output
+                </div>
+                <button type="button" class="btn-sm" id="copyBtn" onclick="copyCsvToClipboard()">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                    <span id="copyBtnText">Copy to Clipboard</span>
+                </button>
+            </div>
+            <textarea id="csvResultText" readonly rows="12" class="csv-textarea" onclick="this.select()" onfocus="this.select()"></textarea>
+            <button type="button" class="btn-download" id="downloadBtn" onclick="downloadCsvFile()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Download CSV File
+            </button>
+        </div>
     </div>
 
     <script>
@@ -334,12 +406,16 @@
         const wavStatus = document.getElementById('wavStatus');
         const notesCard = document.getElementById('notesCard');
         const notesTableBody = document.getElementById('notesTableBody');
+        const resultsCard = document.getElementById('resultsCard');
+        const csvResultText = document.getElementById('csvResultText');
+        const copyBtnText = document.getElementById('copyBtnText');
         const submitBtn = document.getElementById('submitBtn');
         const spinner = document.getElementById('spinner');
         const btnText = document.getElementById('btnText');
 
         let selectedFitFile = null;
         let selectedWavFiles = [];
+        let generatedCsvData = '';
 
         // File Input Change Handlers
         fitInput.addEventListener('change', (e) => {
@@ -366,7 +442,6 @@
             const validWavs = files.filter(f => f.name.toLowerCase().endsWith('.wav'));
             if (validWavs.length === 0) return;
 
-            // Merge and deduplicate by filename
             const existingNames = new Set(selectedWavFiles.map(f => f.name));
             validWavs.forEach(f => {
                 if (!existingNames.has(f.name)) {
@@ -374,7 +449,6 @@
                 }
             });
 
-            // Sort natural order by filename
             selectedWavFiles.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
 
             wavStatus.textContent = `${selectedWavFiles.length} file(s) selected`;
@@ -401,7 +475,6 @@
             });
         });
 
-        // Drop Event for FIT Dropzone
         fitDropzone.addEventListener('drop', (e) => {
             const files = Array.from(e.dataTransfer.files);
             const fitFile = files.find(f => f.name.toLowerCase().endsWith('.fit'));
@@ -411,7 +484,6 @@
             if (wavFiles.length > 0) addWavFiles(wavFiles);
         });
 
-        // Drop Event for WAV Dropzone
         wavDropzone.addEventListener('drop', (e) => {
             const files = Array.from(e.dataTransfer.files);
             const fitFile = files.find(f => f.name.toLowerCase().endsWith('.fit'));
@@ -465,6 +537,36 @@
             submitBtn.disabled = selectedWavFiles.length === 0;
         }
 
+        function copyCsvToClipboard() {
+            if (!generatedCsvData) return;
+            navigator.clipboard.writeText(generatedCsvData).then(() => {
+                copyBtnText.textContent = 'Copied!';
+                setTimeout(() => {
+                    copyBtnText.textContent = 'Copy to Clipboard';
+                }, 2000);
+            }).catch(err => {
+                csvResultText.select();
+                document.execCommand('copy');
+                copyBtnText.textContent = 'Copied!';
+                setTimeout(() => {
+                    copyBtnText.textContent = 'Copy to Clipboard';
+                }, 2000);
+            });
+        }
+
+        function downloadCsvFile() {
+            if (!generatedCsvData) return;
+            const blob = new Blob([generatedCsvData], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'garmin_voice_notes.csv';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            window.URL.revokeObjectURL(url);
+        }
+
         document.getElementById('uploadForm').addEventListener('submit', async (e) => {
             e.preventDefault();
             if (selectedWavFiles.length === 0) return;
@@ -482,7 +584,6 @@
                 formData.append('wav_files', file);
             });
 
-            // Gather custom timestamps
             const metadata = {};
             selectedWavFiles.forEach((file, index) => {
                 const input = document.getElementById(`time_${index}`);
@@ -505,20 +606,15 @@
                     throw new Error(`Server returned ${response.status}`);
                 }
 
-                const blob = await response.blob();
-                const url = window.URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = 'garmin_voice_notes.csv';
-                document.body.appendChild(a);
-                a.click();
-                a.remove();
-                window.URL.revokeObjectURL(url);
+                generatedCsvData = await response.text();
+                csvResultText.value = generatedCsvData;
+                resultsCard.style.display = 'block';
+                resultsCard.scrollIntoView({ behavior: 'smooth' });
 
-                btnText.textContent = 'Voice Note Log Downloaded!';
+                btnText.textContent = 'Voice Notes Processed!';
             } catch (err) {
                 alert(`Error processing files: ${err.message}`);
-                btnText.textContent = 'Generate Voice Note Log (.CSV)';
+                btnText.textContent = 'Process Voice Notes';
             } finally {
                 submitBtn.disabled = false;
                 spinner.style.display = 'none';
