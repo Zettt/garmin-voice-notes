@@ -1,0 +1,11 @@
+services:
+  garmin-voice-notes:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - MODAL_TOKEN_ID=${MODAL_TOKEN_ID}
+      - MODAL_TOKEN_SECRET=${MODAL_TOKEN_SECRET}
+      - MODAL_APP_NAME=${MODAL_APP_NAME:-voice-notes-transcriber}
+      - MODAL_FUNCTION_NAME=${MODAL_FUNCTION_NAME:-transcribe}
+    restart: unless-stopped

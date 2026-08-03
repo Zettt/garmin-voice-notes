@@ -6,11 +6,16 @@ dist/
 wheels/
 *.egg-info
 
-.serena/
-
 # Virtual environments
 .venv
 
-# Ignore data files
+# Environment files
+.env
+!.env.example
+
+# Data & media files
 *.fit
 *.wav
+
+# Development
+.serena/

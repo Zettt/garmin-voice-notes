@@ -1,64 +1,78 @@
-# Garmin Voice Notes
+# Garmin Voice Notes Web App & Transcription Service
 
-A CLI tool that matches Garmin voice notes (`.wav`) with GPS activity data (`.fit`) and produces a CSV log with transcriptions and coordinates.
+A privacy-focused, 100% in-memory web application that matches Garmin voice notes (`.wav`) with GPS activity tracks (`.fit`), transcribes speech via Modal Labs GPU cloud functions, and outputs a correlated CSV log.
 
-## What it does
+## Features
 
-When you record voice notes on a Garmin watch during an activity, the device saves them as `.wav` files alongside `.fit` activity files — but without any GPS metadata. This tool:
+- **100% In-Memory Processing**: Zero disk writes. Files are read, matched, transcribed, and returned entirely in RAM.
+- **Modal Labs Cloud Transcription**: Calls Whisper GPU functions on Modal without needing local CLI tools.
+- **Browser Timestamp Alignment**: Interactive Web UI extracts initial file dates and allows batch time offsets (+1h, -1h, custom) before processing.
+- **Unmatched Audio Support**: Guarantees transcription for all uploaded audio notes, even if recorded outside activity GPS boundaries.
+- **Docker Containerized**: Built for 12-factor cloud container deployments.
 
-1. Parses `.fit` files to extract GPS records (timestamp, latitude, longitude)
-2. Scans `.wav` voice notes and calculates their start times
-3. Matches each voice note to the closest GPS record by timestamp
-4. Transcribes the audio using `mw transcribe`
-5. Outputs a CSV with: activity file, note number, timestamp, coordinates, and transcription
+## Modal Labs Cloud Function Setup
 
-## Requirements
+You do **not** need to manually build or configure Docker containers on Modal Labs. Modal builds and manages GPU containers automatically from a Python script (`modal_app.py`).
 
-- Python 3.13+
-- [uv](https://docs.astral.sh/uv/) for dependency management
-- `mw` CLI tool with `transcribe` support (for audio transcription)
+### Deploying the Cloud Function to Modal Labs
 
-## Installation
+1. **Authenticate Modal CLI** (one-time setup):
+   ```bash
+   uv run modal setup
+   ```
+   *(Or generate tokens at [https://modal.com/settings/tokens](https://modal.com/settings/tokens))*
+
+2. **Deploy the Transcription Function**:
+   ```bash
+   uv run modal deploy modal_app.py
+   ```
+
+Modal will automatically provision an Nvidia GPU container (`T4` or `A10G`), install FFmpeg and `faster-whisper`, pre-download the `large-v3-turbo` model weights into the cloud image, and publish your cloud function under the app name `voice-notes-transcriber`.
+
+---
+
+## Web App Quick Start
+
+### 1. Environment Setup
+
+Copy `.env.example` to `.env` and fill in your Modal Labs API credentials:
+
+```bash
+cp .env.example .env
+```
+
+Set your Modal authentication tokens in `.env`:
+```env
+MODAL_TOKEN_ID=ak-xxxxxxxxxxxxxxxxxxxx
+MODAL_TOKEN_SECRET=as-xxxxxxxxxxxxxxxxxxxx
+MODAL_APP_NAME=voice-notes-transcriber
+MODAL_FUNCTION_NAME=transcribe
+```
+
+### 2. Run with Docker Compose
+
+```bash
+docker compose up --build
+```
+
+Open [http://localhost:8000](http://localhost:8000) in your browser.
+
+### 3. Run Locally with `uv`
 
 ```bash
 uv sync
+PYTHONPATH=. uv run uvicorn server:app --reload --port 8000
 ```
 
-## Usage
-
-Place your `.fit` and `.wav` files in a directory, then run:
+## Running Tests
 
 ```bash
-# Auto-discover .fit file in current directory
-uv run voice_log.py
-
-# Specify a .fit file explicitly
-uv run voice_log.py activity.fit
-
-# Use a different directory
-uv run voice_log.py --dir /path/to/files
-
-# Skip transcription (GPS data only)
-uv run voice_log.py --no-transcribe
+PYTHONPATH=. uv run pytest tests/
 ```
 
-The tool outputs CSV to stdout:
+## Architecture & Decisions
 
-```csv
-fit_file,note_nr,timestamp,latitude,longitude,transcription
-26789012345.fit,1,2026-08-03 10:15:32,48.123456,11.567890,Meet point is the big oak tree...
-26789012345.fit,2,2026-08-03 10:22:17,48.124012,11.568234,Taking the trail to the right...
-```
-
-## How matching works
-
-The tool matches voice notes to activities by comparing the file modification time of each `.wav` with the GPS timestamps in `.fit` files. If a voice note falls within an activity's time range, it's assigned to that activity and linked to the closest GPS record.
-
-Unmatched notes (e.g., recorded outside an activity) are included with `UNKNOWN` as the activity file.
-
-## Project structure
-
-```
-voice_log.py    # Main CLI tool
-pyproject.toml  # Project config and dependencies
-```
+- **[CONTEXT.md](file:///Users/zettt/Code/Exercise/Garmin%20Voice%20Notes/CONTEXT.md)**: Project domain glossary
+- **[ADR 0001](file:///Users/zettt/Code/Exercise/Garmin%20Voice%20Notes/docs/adr/0001-fastapi-modal-python-sdk.md)**: FastAPI & Native Modal Python SDK
+- **[ADR 0002](file:///Users/zettt/Code/Exercise/Garmin%20Voice%20Notes/docs/adr/0002-timestamp-resolution-and-unmatched-transcription.md)**: Timestamp Determination & Unmatched Audio
+- **[ADR 0003](file:///Users/zettt/Code/Exercise/Garmin%20Voice%20Notes/docs/adr/0003-container-environment-configuration.md)**: 12-Factor Container Environment Configuration
