@@ -10,7 +10,7 @@ def test_index_page():
     response = client.get("/")
     assert response.status_code == 200
     assert "Garmin Voice Notes" in response.text
-    assert "100% In-Memory Processing" in response.text
+    assert "Zero Disk Retention" in response.text
 
 
 def test_process_endpoint_unmatched_transcription():
