@@ -1,108 +1,99 @@
 import csv
 import io
 import logging
-import os
-import re
-import wave
-from datetime import UTC, datetime, timedelta
-
+from datetime import UTC, datetime
 from fit_tool.fit_file import FitFile
-from fit_tool.profile.messages.record_message import RecordMessage
 
-logging.disable(logging.CRITICAL)
+# Suppress verbose warnings from fit_tool
+logging.getLogger("fit_tool").setLevel(logging.ERROR)
+logger = logging.getLogger("voice_notes")
 
 
 def parse_fit_bytes(fit_bytes: bytes) -> list[tuple[datetime, float, float]]:
-    """Parse raw FIT file bytes entirely in memory and return sorted GPS records."""
+    """Parse raw .FIT bytes in memory and extract GPS records."""
     fit_file = FitFile.from_bytes(fit_bytes)
     records = []
-
     for record in fit_file.records:
-        msg = record.message
-        if isinstance(msg, RecordMessage):
-            if (
-                msg.position_lat is not None
-                and msg.position_long is not None
-                and msg.timestamp is not None
-            ):
-                ts_dt = datetime.fromtimestamp(msg.timestamp / 1000.0, tz=UTC)
-                lat = msg.position_lat
-                lon = msg.position_long
-                records.append((ts_dt, lat, lon))
-
-    records.sort(key=lambda x: x[0])
+        message = record.message
+        if hasattr(message, "name") and message.name == "record":
+            time_val = getattr(message, "timestamp", None)
+            lat_val = getattr(message, "position_lat", None)
+            lon_val = getattr(message, "position_long", None)
+            if time_val is None and hasattr(message, "get_value"):
+                time_val = message.get_value("timestamp")
+                lat_val = message.get_value("position_lat")
+                lon_val = message.get_value("position_long")
+            if time_val is not None and lat_val is not None and lon_val is not None:
+                if isinstance(time_val, (int, float)):
+                    if time_val > 1e11:
+                        time_val = datetime.fromtimestamp(time_val / 1000.0, tz=UTC)
+                    else:
+                        time_val = datetime.fromtimestamp(time_val, tz=UTC)
+                lat_deg = lat_val * (180.0 / (2**31)) if abs(lat_val) > 90 else lat_val
+                lon_deg = lon_val * (180.0 / (2**31)) if abs(lon_val) > 180 else lon_val
+                records.append((time_val, lat_deg, lon_deg))
     return records
-
-
-def natural_sort_key(s: str):
-    return [
-        int(text) if text.isdigit() else text.lower() for text in re.split(r"(\d+)", s)
-    ]
 
 
 def parse_wav_bytes(
     filename: str, wav_bytes: bytes, last_modified_iso: str | None = None
 ) -> dict:
-    """Parse WAV audio bytes in memory to get audio duration and start timestamp."""
+    """Extract audio duration and derive note start timestamp in memory."""
+    import wave
+
     with wave.open(io.BytesIO(wav_bytes), "rb") as wf:
-        nframes = wf.getnframes()
-        framerate = wf.getframerate()
-        duration = nframes / float(framerate) if framerate > 0 else 0.0
+        frames = wf.getnframes()
+        rate = wf.getframerate()
+        duration_sec = frames / float(rate) if rate > 0 else 0.0
+
+    import re
+    match = re.search(r"\d+", filename)
+    nr = int(match.group()) if match else 0
 
     if last_modified_iso:
         try:
             mtime = datetime.fromisoformat(last_modified_iso.replace("Z", "+00:00"))
-            if mtime.tzinfo is None:
-                mtime = mtime.replace(tzinfo=UTC)
         except Exception:
             mtime = datetime.now(UTC)
     else:
         mtime = datetime.now(UTC)
 
-    start_time = mtime - timedelta(seconds=duration)
-
-    match = re.search(r"\d+", filename)
-    nr = match.group(0) if match else filename
-
     return {
+        "filename": filename,
         "name": filename,
         "nr": nr,
-        "bytes": wav_bytes,
         "mtime": mtime,
-        "start_time": start_time,
-        "duration": duration,
+        "duration": duration_sec,
     }
 
 
-def transcribe_audio_modal(
-    wav_bytes: bytes, app_name: str | None = None, func_name: str | None = None
-) -> str:
-    """Transcribe audio bytes using Modal cloud transcription function."""
-    app_name = app_name or os.getenv("MODAL_APP_NAME", "voice-notes-transcriber")
-    func_name = func_name or os.getenv("MODAL_FUNCTION_NAME", "transcribe")
+def transcribe_audio_modal(wav_bytes: bytes) -> str:
+    """Invoke Modal cloud GPU function for Whisper transcription."""
+    import os
+    import modal
+
+    app_name = os.environ.get("MODAL_APP_NAME", "voice-notes-transcriber")
+    func_name = os.environ.get("MODAL_FUNCTION_NAME", "transcribe")
 
     try:
-        import modal
-
-        fn = modal.Function.from_name(app_name, func_name)
-        result = fn.remote(wav_bytes)
-        return str(result).strip()
+        remote_func = modal.Function.from_name(app_name, func_name)
+        result = remote_func.remote(wav_bytes)
+        return result
     except Exception as e:
-        # Fallback error string if Modal call or credentials are unavailable
-        return f"[Modal transcription unavailable: {e}]"
+        logger.error(f"Modal transcription failed: {e}")
+        return f"[Transcription Failed: {e}]"
 
 
 def match_notes_to_fit(
-    wav_notes: list[dict],
-    records: list[tuple[datetime, float, float]],
-    fit_name: str,
+    wav_notes: list[dict], records: list[tuple[datetime, float, float]], fit_name: str
 ) -> tuple[list, list]:
-    """Match voice notes to FIT activity records based on timestamp."""
+    """Match voice notes to closest GPS record in FIT track."""
     if not records:
         return [], wav_notes
 
-    start_fit = records[0][0]
-    end_fit = records[-1][0]
+    fit_times = [r[0] for r in records]
+    start_fit = min(fit_times)
+    end_fit = max(fit_times)
 
     matched = []
     unmatched = []
@@ -121,12 +112,19 @@ def match_notes_to_fit(
 def build_csv_log(
     fit_name: str, matched: list, unmatched: list, transcriptions: dict[str, str]
 ) -> str:
-    """Build CSV output string in memory."""
+    """
+    Build CSV output string in memory.
+    Guarantees that every transcription text field is enclosed in double quotes.
+    """
     output = io.StringIO()
     writer = csv.writer(output)
     writer.writerow(
         ["fit_file", "note_nr", "timestamp", "latitude", "longitude", "transcription"]
     )
+
+    def format_row(fit, nr, time_str, lat, lon, text):
+        escaped_text = text.replace('"', '""')
+        return f'{fit},{nr},{time_str},{lat},{lon},"{escaped_text}"\n'
 
     for note, f_name, closest in matched:
         nr = note["nr"]
@@ -134,8 +132,8 @@ def build_csv_log(
         time_str = mtime.strftime("%Y-%m-%d %H:%M:%S")
         lat, lon = closest[1], closest[2]
         transcription = transcriptions.get(note["name"], "")
-        writer.writerow(
-            [f_name, nr, time_str, f"{lat:.6f}", f"{lon:.6f}", transcription]
+        output.write(
+            format_row(f_name, nr, time_str, f"{lat:.6f}", f"{lon:.6f}", transcription)
         )
 
     for note in unmatched:
@@ -143,6 +141,6 @@ def build_csv_log(
         mtime = note["mtime"]
         time_str = mtime.strftime("%Y-%m-%d %H:%M:%S")
         transcription = transcriptions.get(note["name"], "")
-        writer.writerow(["UNKNOWN", nr, time_str, "", "", transcription])
+        output.write(format_row("UNKNOWN", nr, time_str, "", "", transcription))
 
     return output.getvalue()

@@ -26,7 +26,7 @@ def test_parse_wav_bytes():
 
     note = parse_wav_bytes("VoiceNotes16.wav", content, "2026-07-25T15:47:06Z")
     assert note["name"] == "VoiceNotes16.wav"
-    assert note["nr"] == "16"
+    assert note["nr"] == 16
     assert note["duration"] > 0
     assert note["mtime"].year == 2026
 
@@ -38,12 +38,12 @@ def test_match_notes_to_fit_and_unmatched_csv():
 
     matched_note = {
         "name": "VoiceNotes01.wav",
-        "nr": "01",
+        "nr": 1,
         "mtime": datetime(2026, 7, 25, 13, 0, 0, tzinfo=UTC),
     }
     unmatched_note = {
         "name": "VoiceNotes02.wav",
-        "nr": "02",
+        "nr": 2,
         "mtime": datetime(2026, 7, 25, 15, 0, 0, tzinfo=UTC),
     }
 
@@ -55,9 +55,9 @@ def test_match_notes_to_fit_and_unmatched_csv():
 
     transcriptions = {
         "VoiceNotes01.wav": "Running fast",
-        "VoiceNotes02.wav": "Post-workout note",
+        "VoiceNotes02.wav": "Post-workout note without commas",
     }
     csv_str = build_csv_log("activity.fit", matched, unmatched, transcriptions)
 
-    assert "activity.fit,01,2026-07-25 13:00:00,52.520000,13.405000,Running fast" in csv_str
-    assert "UNKNOWN,02,2026-07-25 15:00:00,,,Post-workout note" in csv_str
+    assert 'activity.fit,1,2026-07-25 13:00:00,52.520000,13.405000,"Running fast"' in csv_str
+    assert 'UNKNOWN,2,2026-07-25 15:00:00,,,"Post-workout note without commas"' in csv_str

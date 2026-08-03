@@ -47,7 +47,7 @@ def test_cached_transcription_skips_modal():
     response = client.post("/api/process", files=files, data=data)
     assert response.status_code == 200
     csv_text = response.text
-    assert "Cached transcription text" in csv_text
+    assert '"Cached transcription text"' in csv_text
 
 
 def test_standalone_wav_upload_without_fit():
@@ -58,7 +58,6 @@ def test_standalone_wav_upload_without_fit():
     with open(wav_path, "rb") as f:
         wav_bytes = f.read()
 
-    # Post WAV files only with NO fit_file argument
     files = [("wav_files", ("VoiceNotes16.wav", wav_bytes, "audio/wav"))]
     cached_map = {"VoiceNotes16.wav": "Standalone voice note without GPS"}
     data = {"cached_transcriptions_json": json.dumps(cached_map)}
@@ -67,4 +66,4 @@ def test_standalone_wav_upload_without_fit():
     assert response.status_code == 200
     csv_text = response.text
     assert "UNKNOWN,16" in csv_text
-    assert "Standalone voice note without GPS" in csv_text
+    assert '"Standalone voice note without GPS"' in csv_text
