@@ -4,7 +4,6 @@ from typing import Annotated
 
 from fastapi import FastAPI, Form, HTTPException, UploadFile
 from fastapi.responses import HTMLResponse, Response
-from fastapi.staticfiles import StaticFiles
 
 from service import (
     build_csv_log,
@@ -28,11 +27,13 @@ async def process_files(
     wav_files: list[UploadFile],
     fit_file: UploadFile | None = None,
     metadata_json: Annotated[str | None, Form()] = None,
+    cached_transcriptions_json: Annotated[str | None, Form()] = None,
     skip_transcription: Annotated[bool, Form()] = False,
 ):
     """
     Process FIT and WAV files completely in RAM, transcribe voice notes via Modal,
     and return downloadable CSV stream. Zero persistent disk storage used.
+    Skips Modal transcription calls for files present in cached_transcriptions_json.
     """
     if not wav_files:
         raise HTTPException(status_code=400, detail="No WAV files uploaded.")
@@ -44,6 +45,14 @@ async def process_files(
             meta_map = json.loads(metadata_json)
         except Exception:
             logger.warning("Failed to parse metadata_json, using defaults")
+
+    # Parse cached transcriptions map (filename -> text)
+    cached_map = {}
+    if cached_transcriptions_json:
+        try:
+            cached_map = json.loads(cached_transcriptions_json)
+        except Exception:
+            logger.warning("Failed to parse cached_transcriptions_json")
 
     # 1. Parse FIT activity file (if provided)
     fit_records = []
@@ -77,8 +86,10 @@ async def process_files(
         )
         wav_notes.append(note)
 
-        # Transcribe audio via Modal
-        if skip_transcription:
+        # Check client cache first to skip Modal re-transcription when tweaking time offsets
+        if w_file.filename in cached_map and cached_map[w_file.filename]:
+            transcriptions[w_file.filename] = cached_map[w_file.filename]
+        elif skip_transcription:
             transcriptions[w_file.filename] = ""
         else:
             transcription_text = transcribe_audio_modal(w_bytes)
