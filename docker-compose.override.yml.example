@@ -1,0 +1,11 @@
+services:
+  garmin-voice-notes:
+    container_name: garmin-voice-notes
+    labels:
+      - "com.centurylinklabs.watchtower.enable=false"
+    networks:
+      - web_proxy
+
+networks:
+  web_proxy:
+    external: true

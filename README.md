@@ -45,6 +45,7 @@ cp .env.example .env
 ```
 
 Set your Modal authentication tokens in `.env`:
+
 ```env
 MODAL_TOKEN_ID=ak-xxxxxxxxxxxxxxxxxxxx
 MODAL_TOKEN_SECRET=as-xxxxxxxxxxxxxxxxxxxx
@@ -70,12 +71,9 @@ PYTHONPATH=. uv run uvicorn server:app --reload --port 8000
 ## Running Tests
 
 ```bash
-PYTHONPATH=. uv run pytest tests/
+uv run pytest
 ```
 
-## Architecture & Decisions
+## License
 
-- **[CONTEXT.md](file:///Users/zettt/Code/Exercise/Garmin%20Voice%20Notes/CONTEXT.md)**: Project domain glossary
-- **[ADR 0001](file:///Users/zettt/Code/Exercise/Garmin%20Voice%20Notes/docs/adr/0001-fastapi-modal-python-sdk.md)**: FastAPI & Native Modal Python SDK
-- **[ADR 0002](file:///Users/zettt/Code/Exercise/Garmin%20Voice%20Notes/docs/adr/0002-timestamp-resolution-and-unmatched-transcription.md)**: Timestamp Determination & Unmatched Audio
-- **[ADR 0003](file:///Users/zettt/Code/Exercise/Garmin%20Voice%20Notes/docs/adr/0003-container-environment-configuration.md)**: 12-Factor Container Environment Configuration
+[MIT](LICENSE)
